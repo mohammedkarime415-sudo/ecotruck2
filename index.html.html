@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoTrack - Gestion Mensuelle Interactive</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --input-bg: #0f172a;
+            --border-color: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --accent-red: #ef4444;
+            --accent-warning: #f59e0b;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            padding: 20px;
+        }
+
+        /* Module de Connexion */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-dark);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 30px;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .login-header i {
+            font-size: 2.5rem;
+            color: var(--accent-green);
+            margin-bottom: 10px;
+        }
+
+        .login-header h2 {
+            font-size: 1.4rem;
+            color: var(--text-main);
+        }
+
+        .login-error {
+            background-color: rgba(239, 68, 68, 0.15);
+            border: 1px solid var(--accent-red);
+            color: var(--accent-red);
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            margin-bottom: 15px;
+            display: none;
+            text-align: center;
+        }
+
+        .btn-login {
+            background-color: var(--accent-green);
+            color: white;
+            border: none;
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: opacity 0.2s;
+        }
+
+        .btn-login:hover { opacity: 0.9; }
+
+        /* Conteneur principal */
+        #app-container {
+            display: none;
+        }
+
+        /* Top Bar */
+        .top-navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 15px 25px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .brand-logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--accent-green);
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-badge {
+            background-color: rgba(59, 130, 246, 0.1);
+            color: var(--accent-blue);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .btn-logout {
+            color: var(--accent-red);
+            text-decoration: none;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            border: none;
+            background: none;
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .kpi-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .kpi-icon.blue { background-color: rgba(59, 130, 246, 0.15); color: var(--accent-blue); }
+        .kpi-icon.green { background-color: rgba(16, 185, 129, 0.15); color: var(--accent-green); }
+        .kpi-icon.warning { background-color: rgba(245, 158, 11, 0.15); color: var(--accent-warning); }
+        .kpi-icon.red { background-color: rgba(239, 68, 68, 0.15); color: var(--accent-red); }
+
+        .kpi-info span { font-size: 0.75rem; color: var(--text-muted); }
+        .kpi-info h3 { font-size: 1.25rem; margin-top: 2px; }
+
+        /* Main Grid */
+        .main-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            gap: 20px;
+        }
+
+        .panel {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel-title {
+            font-size: 0.95rem;
+            color: var(--accent-blue);
+            margin-bottom: 15px;
+            font-weight: 600;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+
+        .input-group label { font-size: 0.75rem; color: var(--text-muted); }
+
+        select, input[type="number"], input[type="text"], input[type="password"] {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 6px;
+            outline: none;
+            font-size: 0.85rem;
+            width: 100%;
+        }
+
+        .scroll-list {
+            max-height: 420px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .month-item {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            padding: 12px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.2s;
+        }
+
+        .month-item:hover { border-color: var(--text-muted); }
+        .month-item.active { border-color: var(--accent-blue); background-color: rgba(59, 130, 246, 0.1); }
+
+        .status-badge {
+            font-size: 0.7rem;
+            padding: 3px 8px;
+            border-radius: 12px;
+            background-color: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+        }
+
+        .status-badge.alert {
+            background-color: rgba(239, 68, 68, 0.2);
+            color: var(--accent-red);
+        }
+
+        /* Form & Alerts */
+        .fraud-alert-box {
+            background-color: rgba(239, 68, 68, 0.1);
+            border: 1px solid var(--accent-red);
+            border-radius: 6px;
+            padding: 12px 15px;
+            margin-bottom: 20px;
+            display: none;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .fraud-alert-box.visible { display: flex; }
+        .fraud-alert-box i { color: var(--accent-red); font-size: 1.2rem; margin-top: 2px; }
+        .fraud-details h4 { font-size: 0.85rem; color: var(--accent-red); margin-bottom: 3px; }
+        .fraud-details p { font-size: 0.75rem; color: var(--text-main); }
+
+        .fields-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+
+        .field-card {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .field-card label { font-size: 0.75rem; color: var(--text-main); }
+
+        .input-with-unit {
+            display: flex;
+            align-items: center;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            overflow: hidden;
+            transition: border-color 0.2s;
+        }
+
+        .input-with-unit input {
+            border: none;
+            background: transparent;
+            padding: 8px;
+        }
+
+        .unit-tag {
+            background-color: rgba(255, 255, 255, 0.05);
+            color: var(--text-muted);
+            padding: 8px 10px;
+            font-size: 0.75rem;
+            border-left: 1px solid var(--border-color);
+        }
+
+        .btn-save {
+            background-color: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            cursor: pointer;
+            margin-top: 15px;
+            float: right;
+            transition: opacity 0.2s;
+        }
+
+        .btn-save:hover { opacity: 0.9; }
+
+        /* Gauges & Charts */
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 14px;
+            background-color: var(--input-bg);
+            border-radius: 10px;
+            overflow: hidden;
+            margin: 15px 0 10px 0;
+            border: 1px solid var(--border-color);
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background-color: var(--accent-blue);
+            transition: width 0.4s ease, background-color 0.4s ease;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .fake-chart {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            height: 120px;
+            padding-top: 15px;
+        }
+
+        .chart-bar-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            height: 100%;
+            justify-content: flex-end;
+            flex: 1;
+        }
+
+        .chart-bar {
+            width: 18px;
+            background-color: var(--accent-blue);
+            border-radius: 4px 4px 0 0;
+            opacity: 0.7;
+            transition: height 0.4s ease, background-color 0.3s;
+        }
+
+        .chart-bar.active-month { background-color: var(--accent-green); opacity: 1; }
+        .chart-bar.alert-month { background-color: var(--accent-red); opacity: 1; }
+        .chart-bar-group span { font-size: 0.75rem; color: var(--text-muted); }
+    </style>
+</head>
+<body>
+
+    <!-- Ecran de connexion -->
+    <div class="login-overlay" id="login-overlay">
+        <div class="login-card">
+            <div class="login-header">
+                <i class="fa-solid fa-bolt-lightning"></i>
+                <h2>EcoTrack Admin</h2>
+            </div>
+            <div class="login-error" id="login-error">Identifiant ou mot de passe incorrect.</div>
+            <form onsubmit="handleLogin(event)">
+                <div class="input-group">
+                    <label>Identifiant</label>
+                    <input type="text" id="login-username" placeholder="Entrez 'admin'" required>
+                </div>
+                <div class="input-group">
+                    <label>Mot de passe</label>
+                    <input type="password" id="login-password" placeholder="Entrez 'admin'" required>
+                </div>
+                <button type="submit" class="btn-login">Se connecter</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Interface Tableau de bord EcoTrack -->
+    <div id="app-container">
+        <header class="top-navbar">
+            <div class="brand-logo">
+                <i class="fa-solid fa-bolt-lightning"></i>
+                <span>EcoTrack - Gestion Mensuelle</span>
+            </div>
+            <div class="user-profile">
+                <span class="user-badge"><i class="fa-solid fa-building"></i> Entreprise ABC</span>
+                <button onclick="handleLogout()" class="btn-logout"><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</button>
+            </div>
+        </header>
+
+        <!-- KPI Globaux -->
+        <section class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-icon blue"><i class="fa-solid fa-calendar-check"></i></div>
+                <div class="kpi-info">
+                    <span>Mois Sélectionné</span>
+                    <h3 id="kpi-selected-month">Janvier 2026</h3>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon green"><i class="fa-solid fa-gauge-high"></i></div>
+                <div class="kpi-info">
+                    <span>Consommation Totale</span>
+                    <h3 id="kpi-total-kwh">0 kWh</h3>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon warning"><i class="fa-solid fa-bullseye"></i></div>
+                <div class="kpi-info">
+                    <span>Limite Mensuelle</span>
+                    <h3>18 000 kWh</h3>
+                </div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-icon red"><i class="fa-solid fa-shield-cat"></i></div>
+                <div class="kpi-info">
+                    <span>Statut Anti-Triche</span>
+                    <h3 id="kpi-alert-status">Conforme</h3>
+                </div>
+            </div>
+        </section>
+
+        <div class="main-layout">
+
+            <!-- Colonne Gauche : Liste des mois -->
+            <aside class="panel">
+                <h2 class="panel-title">Mois de l'Année</h2>
+                <div class="input-group">
+                    <label>Année</label>
+                    <select id="year-select">
+                        <option>2026</option>
+                        <option>2025</option>
+                    </select>
+                </div>
+
+                <div class="scroll-list" id="months-container"></div>
+            </aside>
+
+            <!-- Colonne Droite : Formulaire interactif JavaScript -->
+            <main>
+                <div class="panel" style="overflow: hidden;">
+                    <h2 class="panel-title" id="form-title">Saisie des consommations : Janvier 2026</h2>
+
+                    <!-- Zone Alerte Anti-Fraude -->
+                    <div class="fraud-alert-box" id="fraud-box">
+                        <i class="fa-solid fa-triangle-exclamation"></i>
+                        <div class="fraud-details">
+                            <h4>Alerte Anti-Fraude / Dépassement !</h4>
+                            <p id="fraud-text">Une incohérence ou un dépassement de seuil a été détecté.</p>
+                        </div>
+                    </div>
+
+                    <!-- Formulaire interactif en direct -->
+                    <div class="fields-grid">
+                        <div class="field-card">
+                            <label>Éclairage & Bureaux</label>
+                            <div class="input-with-unit">
+                                <input type="number" class="calc-input" id="inp-lighting" value="0">
+                                <span class="unit-tag">kWh</span>
+                            </div>
+                        </div>
+
+                        <div class="field-card">
+                            <label>Chauffage & Climatisation</label>
+                            <div class="input-with-unit">
+                                <input type="number" class="calc-input" id="inp-hvac" value="0">
+                                <span class="unit-tag">kWh</span>
+                            </div>
+                        </div>
+
+                        <div class="field-card">
+                            <label>Ligne de Production A</label>
+                            <div class="input-with-unit">
+                                <input type="number" class="calc-input" id="inp-prod" value="0">
+                                <span class="unit-tag">kWh</span>
+                            </div>
+                        </div>
+
+                        <div class="field-card">
+                            <label>Serveurs & Informatique</label>
+                            <div class="input-with-unit">
+                                <input type="number" class="calc-input" id="inp-servers" value="0">
+                                <span class="unit-tag">kWh</span>
+                            </div>
+                        </div>
+
+                        <div class="field-card">
+                            <label>Consommation d'Eau</label>
+                            <div class="input-with-unit">
+                                <input type="number" class="calc-input-water" id="inp-water" value="0">
+                                <span class="unit-tag">m³</span>
+                            </div>
+                        </div>
+
+                        <div class="field-card">
+                            <label>Équipements Secondaires</label>
+                            <div class="input-with-unit">
+                                <input type="number" class="calc-input" id="inp-other" value="0">
+                                <span class="unit-tag">kWh</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn-save" onclick="saveCurrentMonth()">Enregistrer les données</button>
+                </div>
+
+                <!-- Jauge et Graphique -->
+                <div class="analytics-grid">
+                    <div class="panel">
+                        <h2 class="panel-title">Seuil du Mois</h2>
+                        <div class="progress-bar-container">
+                            <div class="progress-bar-fill" id="progress-fill"></div>
+                        </div>
+                        <div class="progress-info">
+                            <span id="progress-text">0 kWh</span>
+                            <span id="progress-pc">0% de la limite</span>
+                        </div>
+                    </div>
+
+                    <div class="panel">
+                        <h2 class="panel-title">Historique Annuel (en kWh)</h2>
+                        <div class="fake-chart" id="chart-container"></div>
+                    </div>
+                </div>
+            </main>
+
+        </div>
+    </div>
+
+    <!-- SCRIPT JAVASCRIPT DYNAMIQUE -->
+    <script>
+        // Gestion Authentification (admin / admin)
+        function checkAuth() {
+            if (sessionStorage.getItem('isLoggedIn') === 'true') {
+                document.getElementById('login-overlay').style.display = 'none';
+                document.getElementById('app-container').style.display = 'block';
+                selectMonth(0);
+            } else {
+                document.getElementById('login-overlay').style.display = 'flex';
+                document.getElementById('app-container').style.display = 'none';
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const user = document.getElementById('login-username').value;
+            const pass = document.getElementById('login-password').value;
+
+            if (user === 'admin' && pass === 'admin') {
+                sessionStorage.setItem('isLoggedIn', 'true');
+                document.getElementById('login-error').style.display = 'none';
+                checkAuth();
+            } else {
+                document.getElementById('login-error').style.display = 'block';
+            }
+        }
+
+        function handleLogout() {
+            sessionStorage.removeItem('isLoggedIn');
+            checkAuth();
+        }
+
+        // Données initiales des 12 mois
+        const monthsData = [
+            { id: 1, name: "Janvier", details: { lighting: 2100, hvac: 5400, prod: 4800, servers: 1250, water: 340, other: 700 } },
+            { id: 2, name: "Février", details: { lighting: 2000, hvac: 5100, prod: 4700, servers: 1250, water: 320, other: 730 } },
+            { id: 3, name: "Mars", details: { lighting: 1800, hvac: 1200, prod: 200, servers: 1200, water: 200, other: 500 } },
+            { id: 4, name: "Avril", details: { lighting: 1900, hvac: 4800, prod: 5800, servers: 1300, water: 360, other: 1300 } },
+            { id: 5, name: "Mai", details: { lighting: 1800, hvac: 6200, prod: 6000, servers: 1300, water: 390, other: 1200 } },
+            { id: 6, name: "Juin", details: { lighting: 2500, hvac: 8500, prod: 7000, servers: 1400, water: 450, other: 1200 } },
+            { id: 7, name: "Juillet", details: { lighting: 1500, hvac: 5000, prod: 3500, servers: 1200, water: 300, other: 500 } },
+            { id: 8, name: "Août", details: { lighting: 1400, hvac: 4800, prod: 3400, servers: 1200, water: 280, other: 420 } },
+            { id: 9, name: "Septembre", details: { lighting: 1800, hvac: 5200, prod: 5700, servers: 1280, water: 370, other: 950 } },
+            { id: 10, name: "Octobre", details: { lighting: 2000, hvac: 4900, prod: 5500, servers: 1270, water: 350, other: 880 } },
+            { id: 11, name: "Novembre", details: { lighting: 2200, hvac: 5600, prod: 5600, servers: 1290, water: 360, other: 750 } },
+            { id: 12, name: "Décembre", details: { lighting: 2400, hvac: 5900, prod: 5500, servers: 1300, water: 370, other: 730 } }
+        ];
+
+        let selectedMonthIndex = 0;
+        const LIMIT_KWH = 18000;
+
+        // Calcul total kWh
+        function calculateTotalKwh(details) {
+            return (details.lighting || 0) + 
+                   (details.hvac || 0) + 
+                   (details.prod || 0) + 
+                   (details.servers || 0) + 
+                   (details.other || 0);
+        }
+
+        // Détection anomalies
+        function checkAnomalies(details) {
+            const total = calculateTotalKwh(details);
+            
+            if (details.prod > 0 && details.prod < 500) {
+                return { isAlert: true, message: "Sous-consommation suspecte détectée sur la Production A (< 500 kWh). Risque de triche ou panne du compteur !" };
+            }
+            
+            if (total > LIMIT_KWH) {
+                return { isAlert: true, message: `Dépassement de la limite mensuelle ! (${total.toLocaleString()} kWh / 18 000 kWh limités)` };
+            }
+
+            return { isAlert: false, message: "" };
+        }
+
+        // Affichage de la liste des mois
+        function renderMonthsList() {
+            const container = document.getElementById('months-container');
+            container.innerHTML = '';
+
+            monthsData.forEach((m, index) => {
+                const item = document.createElement('div');
+                item.className = `month-item ${index === selectedMonthIndex ? 'active' : ''}`;
+                item.onclick = () => selectMonth(index);
+
+                const anomaly = checkAnomalies(m.details);
+
+                const badgeClass = anomaly.isAlert ? 'status-badge alert' : 'status-badge';
+                const badgeText = anomaly.isAlert ? 'Anomalie' : 'OK';
+
+                item.innerHTML = `
+                    <span>${m.name}</span>
+                    <span class="${badgeClass}">${badgeText}</span>
+                `;
+                container.appendChild(item);
+            });
+        }
+
+        // Affichage du graphique
+        function renderChart() {
+            const chartContainer = document.getElementById('chart-container');
+            chartContainer.innerHTML = '';
+            const maxGraphKwh = 22000;
+
+            monthsData.forEach((m, index) => {
+                const group = document.createElement('div');
+                group.className = 'chart-bar-group';
+                
+                const total = calculateTotalKwh(m.details);
+                const heightPercent = Math.min((total / maxGraphKwh) * 100, 100);
+                const isSelected = index === selectedMonthIndex;
+                const anomaly = checkAnomalies(m.details);
+
+                let barClass = 'chart-bar';
+                if (anomaly.isAlert) {
+                    barClass += ' alert-month';
+                } else if (isSelected) {
+                    barClass += ' active-month';
+                }
+
+                group.innerHTML = `
+                    <div class="${barClass}" style="height: ${heightPercent}%;"></div>
+                    <span>${m.name.substr(0, 3)}</span>
+                `;
+                chartContainer.appendChild(group);
+            });
+        }
+
+        // Sélection d'un mois
+        function selectMonth(index) {
+            selectedMonthIndex = index;
+            const data = monthsData[index];
+
+            document.getElementById('kpi-selected-month').innerText = `${data.name} 2026`;
+            document.getElementById('form-title').innerText = `Saisie des consommations : ${data.name} 2026`;
+
+            document.getElementById('inp-lighting').value = data.details.lighting;
+            document.getElementById('inp-hvac').value = data.details.hvac;
+            document.getElementById('inp-prod').value = data.details.prod;
+            document.getElementById('inp-servers').value = data.details.servers;
+            document.getElementById('inp-water').value = data.details.water;
+            document.getElementById('inp-other').value = data.details.other;
+
+            updateDashboardRealtime();
+            renderMonthsList();
+        }
+
+        // Mise à jour en temps réel
+        function updateDashboardRealtime() {
+            const currentDetails = {
+                lighting: parseFloat(document.getElementById('inp-lighting').value) || 0,
+                hvac: parseFloat(document.getElementById('inp-hvac').value) || 0,
+                prod: parseFloat(document.getElementById('inp-prod').value) || 0,
+                servers: parseFloat(document.getElementById('inp-servers').value) || 0,
+                water: parseFloat(document.getElementById('inp-water').value) || 0,
+                other: parseFloat(document.getElementById('inp-other').value) || 0
+            };
+
+            const totalKwh = calculateTotalKwh(currentDetails);
+            document.getElementById('kpi-total-kwh').innerText = `${totalKwh.toLocaleString()} kWh`;
+
+            const anomaly = checkAnomalies(currentDetails);
+            const fraudBox = document.getElementById('fraud-box');
+            const alertKpi = document.getElementById('kpi-alert-status');
+
+            if (anomaly.isAlert) {
+                fraudBox.classList.add('visible');
+                document.getElementById('fraud-text').innerText = anomaly.message;
+                alertKpi.innerText = "Alerte Détectée";
+                alertKpi.style.color = "var(--accent-red)";
+            } else {
+                fraudBox.classList.remove('visible');
+                alertKpi.innerText = "Conforme";
+                alertKpi.style.color = "var(--accent-green)";
+            }
+
+            const percent = Math.min(Math.round((totalKwh / LIMIT_KWH) * 100), 100);
+            const fill = document.getElementById('progress-fill');
+            fill.style.width = `${percent}%`;
+            fill.style.backgroundColor = percent >= 100 ? 'var(--accent-red)' : (percent > 80 ? 'var(--accent-warning)' : 'var(--accent-blue)');
+            
+            document.getElementById('progress-text').innerText = `${totalKwh.toLocaleString()} kWh`;
+            document.getElementById('progress-pc').innerText = `${percent}% de la limite`;
+
+            monthsData[selectedMonthIndex].details = currentDetails;
+            renderChart();
+        }
+
+        // Action Enregistrer
+        function saveCurrentMonth() {
+            renderMonthsList();
+            renderChart();
+            alert(`Les données du mois de ${monthsData[selectedMonthIndex].name} ont bien été sauvegardées !`);
+        }
+
+        // Écouteurs d'événements
+        document.querySelectorAll('input[type="number"]').forEach(input => {
+            input.addEventListener('input', updateDashboardRealtime);
+        });
+
+        // Initialisation de la vérification d'accès au chargement
+        checkAuth();
+    </script>
+</body>
+</html>
